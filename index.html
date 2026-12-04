@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lyn</title>
+<meta name="description" content="Lyn is a small, statically typed language for games and microcontrollers. In early development.">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<style>
+  :root {
+    --bg: #0b0f19;
+    --surface: #121a2b;
+    --border: #1f2a40;
+    --text: #d8dfeb;
+    --muted: #8a96ab;
+    --accent: #3fc1ff;
+    --accent-2: #8b7bff;
+    --code-key: #8b7bff;
+    --code-type: #3fc1ff;
+    --code-str: #9fd88a;
+    --code-num: #f0b46a;
+    --code-com: #5f6b80;
+  }
+  @media (prefers-color-scheme: light) {
+    :root {
+      --bg: #fbfcfe;
+      --surface: #f1f4f9;
+      --border: #dde3ee;
+      --text: #172033;
+      --muted: #5b6579;
+      --accent: #1667c7;
+      --accent-2: #4b38c9;
+      --code-key: #4b38c9;
+      --code-type: #0b6fa8;
+      --code-str: #2f7a2a;
+      --code-num: #a3570f;
+      --code-com: #8a93a5;
+    }
+  }
+
+  * { box-sizing: border-box; }
+  html { background: var(--bg); }
+  body {
+    margin: 0 auto;
+    max-width: 760px;
+    padding: 0 20px 48px;
+    color: var(--text);
+    font: 17px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 20px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .brand { display: flex; align-items: center; gap: 10px; color: var(--text); font-weight: 650; font-size: 20px; }
+  .brand:hover { text-decoration: none; }
+  .brand img { width: 34px; height: 34px; }
+  nav { display: flex; flex-wrap: wrap; gap: 4px 20px; font-size: 15px; }
+  nav a { color: var(--muted); }
+  nav a[aria-current] { color: var(--text); }
+
+  .intro { padding: 48px 0 8px; }
+  .intro h1 { margin: 0 0 12px; font-size: 34px; line-height: 1.2; letter-spacing: -0.01em; }
+  .intro p { margin: 0; color: var(--muted); font-size: 19px; }
+
+  .notice {
+    margin: 32px 0;
+    padding: 14px 18px;
+    border-left: 3px solid var(--accent);
+    background: var(--surface);
+    border-radius: 0 6px 6px 0;
+    font-size: 16px;
+  }
+  .notice strong { color: var(--text); }
+
+  h2 { margin: 44px 0 12px; font-size: 22px; }
+  h3 { margin: 28px 0 8px; font-size: 17px; color: var(--muted); }
+  p { margin: 0 0 14px; }
+  ul { margin: 0; padding-left: 20px; }
+  li { margin: 6px 0; }
+
+  pre {
+    margin: 16px 0;
+    padding: 16px 18px;
+    overflow-x: auto;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font: 14px/1.55 ui-monospace, "Cascadia Code", "JetBrains Mono", Menlo, Consolas, monospace;
+  }
+  code { font-family: ui-monospace, "Cascadia Code", Menlo, Consolas, monospace; font-size: 0.9em; }
+  .k { color: var(--code-key); }
+  .t { color: var(--code-type); }
+  .s { color: var(--code-str); }
+  .n { color: var(--code-num); }
+  .c { color: var(--code-com); }
+
+  footer {
+    margin-top: 56px;
+    padding-top: 18px;
+    border-top: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 14px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <a class="brand" href="./"><img src="logo.svg" alt="">Lyn</a>
+  <nav>
+    <a href="./" aria-current="page">Home</a>
+    <a href="docs/">Documentation</a>
+    <a href="devlog/">Devlog</a>
+    <a href="showcase/">Showcase</a>
+  </nav>
+</header>
+
+<main>
+  <section class="intro">
+    <h1>A small, typed language for games and microcontrollers.</h1>
+    <p>Readable like a scripting language, predictable like a systems one.</p>
+  </section>
+
+  <div class="notice">
+    <strong>Lyn is in early development.</strong>
+    It's closed and invite-only for now, and will become open source once it is
+    bootstrapped, meaning once Lyn is compiled by a compiler written in Lyn.
+    Until then it's a proof of concept: a hobby project and a recreational language.
+  </div>
+
+  <h2>What is Lyn?</h2>
+  <p>
+    Lyn is a statically typed language that runs on a small virtual machine written in portable C.
+    The same script can drive a game, run as a mod inside someone else's program,
+    or control a microcontroller with a few kilobytes of RAM.
+  </p>
+
+<pre><code><span class="k">import</span> <span class="s">"std.math"</span>
+
+<span class="k">enum</span> <span class="t">Vent</span> {
+    closed
+    open(<span class="t">fixed</span>)
+}
+
+<span class="k">struct</span> <span class="t">Greenhouse</span> {
+    name: <span class="t">string</span>
+    temp: <span class="t">fixed</span> = <span class="n">21.0</span>
+    vent: <span class="t">Vent</span> = <span class="t">Vent</span>.closed
+}
+
+<span class="k">fn</span> update(g: <span class="t">Greenhouse</span>) {
+    <span class="k">if</span> g.temp &gt; <span class="n">28.0</span> {
+        g.vent = <span class="t">Vent</span>.open(math.clamp(g.temp - <span class="n">28.0</span>, <span class="n">0.0</span>, <span class="n">1.0</span>))
+    }
+    print(<span class="s">"{g.name}: {g.temp}°C, vent {g.vent}"</span>)
+}
+
+east = <span class="t">Greenhouse</span>{ name: <span class="s">"east"</span>, temp: <span class="n">28.5</span> }
+update(east)    <span class="c">// east: 28.5°C, vent open(0.5)</span></code></pre>
+
+  <h2>What Lyn offers</h2>
+
+  <h3>The language</h3>
+  <ul>
+    <li><strong>Static types, light syntax.</strong> Types are inferred where obvious (<code>hp = 100</code>) and written where they help.</li>
+    <li><strong>No surprise nulls.</strong> Optionals (<code>string?</code>) with <code>?.</code> and <code>??</code>; errors are values with <code>Result</code>, <code>try</code> and <code>match</code>.</li>
+    <li><strong>Enums with payloads</strong> that match, compare and print properly: <code>open(0.5)</code>, not <code>1</code>.</li>
+    <li><strong>Fixed-point numbers built in.</strong> <code>fixed</code> and <code>fixed32</code> for microcontrollers without a floating-point unit.</li>
+    <li><strong>Fixed-size arrays</strong> like <code>[u16; 32]</code> that never touch the heap.</li>
+    <li><strong>Mistakes stop, not corrupt.</strong> Integer overflow and out-of-bounds access fault with the exact line instead of wrapping silently.</li>
+    <li><strong>Readable errors.</strong> Compiler messages point at the code and suggest a fix, and can also be output as JSON for editors.</li>
+  </ul>
+
+  <h3>Memory and runtime</h3>
+  <ul>
+    <li><strong>A precise garbage collector.</strong> Mark-and-sweep, non-moving, and exact about which stack slots hold references, because the bytecode verifier works it out before a program runs. That made values 44% smaller on the stack and 6–11% faster than tagging them.</li>
+    <li><strong>Scope blocks.</strong> Temporary strings made inside <code>scope { }</code> are freed together when it ends, and the compiler checks that none of them escape.</li>
+    <li><strong>Budgets per script.</strong> Memory and instruction limits for each VM. An infinite loop gets paused, and running out of memory stops that script, not the program around it.</li>
+    <li><strong>Sandboxed by default.</strong> Bytecode is verified when it loads, and scripts only reach the files, network or hardware the host grants.</li>
+    <li><strong>Tiny and portable.</strong> The VM is plain C99, runs without a C library, and fits a Cortex-M0+ in about 56 KB.</li>
+    <li><strong>Easy to embed.</strong> A small C API to load scripts, call functions and expose your own; usable from C, C++, Zig, Rust or anything with C interop.</li>
+  </ul>
+
+  <h3>On the way</h3>
+  <ul>
+    <li><code>lyn test</code> to run the <code>test</code> blocks that sit next to your code, with <code>replace</code> to fake hardware, and <code>lyn fmt</code>.</li>
+    <li>A strict memory mode for firmware that rules out the garbage collector after start-up.</li>
+    <li>Two real programs to prove it: a small game with <a href="https://www.raylib.com">raylib</a>, and firmware on a Raspberry Pi Pico.</li>
+    <li>A compiler written in Lyn, which is when Lyn becomes open source.</li>
+  </ul>
+
+  <h2>Following along</h2>
+  <p>
+    Progress is written up in the <a href="devlog/">devlog</a>, and small programs
+    end up in the <a href="showcase/">showcase</a>. If you'd like to try Lyn early,
+    write to <a href="mailto:hello@lynlang.org">hello@lynlang.org</a>.
+  </p>
+</main>
+
+<footer>
+  Lyn · a hobby language in development · <a href="mailto:hello@lynlang.org">hello@lynlang.org</a>
+</footer>
+
+</body>
+</html>
