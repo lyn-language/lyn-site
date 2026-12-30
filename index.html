@@ -6,111 +6,26 @@
 <title>Lyn</title>
 <meta name="description" content="Lyn is a small, statically typed embeddable language. In early development.">
 <link rel="icon" href="logo.png" type="image/svg+xml">
-<style>
-  :root {
-    --bg: #24211F;
-    --surface: #605446;
-    --border: #40321f;
-    --text: #ffffff;
-    --muted: #87827B;
-    --accent: #FFB020;
-    --accent-2: #FFB020;
-    --code-key: #ff7b7b;
-    --code-type: #f9ff3f;
-    --code-str: #9fd88a;
-    --code-num: #f0b46a;
-    --code-com: #83c855;
-  }
-
-  * { box-sizing: border-box; }
-  html { background: var(--bg); }
-  body {
-    margin: 0 auto;
-    max-width: 760px;
-    padding: 0 20px 48px;
-    color: var(--text);
-    font: 17px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  }
-  a { color: var(--accent); text-decoration: none; }
-  a:hover { text-decoration: underline; }
-
-  header {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 20px 0;
-    border-bottom: 1px solid var(--border);
-  }
-  .brand { display: flex; align-items: center; gap: 10px; color: var(--text); font-weight: 650; font-size: 20px; }
-  .brand:hover { text-decoration: none; }
-  .brand img { width: 64px; height: 64px; }
-  nav { display: flex; flex-wrap: wrap; gap: 4px 20px; font-size: 15px; }
-  nav a { color: var(--muted); }
-  nav a[aria-current] { color: var(--text); }
-
-  .intro { padding: 48px 0 8px; }
-  .intro h1 { margin: 0 0 12px; font-size: 34px; line-height: 1.2; letter-spacing: -0.01em; }
-  .intro p { margin: 0; color: var(--muted); font-size: 19px; }
-
-  .notice {
-    margin: 32px 0;
-    padding: 14px 18px;
-    border-left: 3px solid var(--accent);
-    background: var(--surface);
-    border-radius: 0 6px 6px 0;
-    font-size: 16px;
-  }
-  .notice strong { color: var(--text); }
-
-  h2 { margin: 44px 0 12px; font-size: 22px; }
-  h3 { margin: 28px 0 8px; font-size: 17px; color: var(--muted); }
-  p { margin: 0 0 14px; }
-  ul { margin: 0; padding-left: 20px; }
-  li { margin: 6px 0; }
-
-  pre {
-    margin: 16px 0;
-    padding: 16px 18px;
-    overflow-x: auto;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    font: 14px/1.55 ui-monospace, "Cascadia Code", "JetBrains Mono", Menlo, Consolas, monospace;
-  }
-  code { font-family: ui-monospace, "Cascadia Code", Menlo, Consolas, monospace; font-size: 0.9em; }
-  .k { color: var(--code-key); }
-  .t { color: var(--code-type); }
-  .s { color: var(--code-str); }
-  .n { color: var(--code-num); }
-  .c { color: var(--code-com); }
-
-  footer {
-    margin-top: 56px;
-    padding-top: 18px;
-    border-top: 1px solid var(--border);
-    color: var(--muted);
-    font-size: 14px;
-  }
-</style>
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
 
 <header>
-  <a class="brand" href="./"><img src="logo.png" alt=""></a>
+  <a class="brand" href="./index.html"><img src="lyn_logo.png" alt="" height="120"></a>
+  <a class="header_button" href="./documentation.html"><img src="documentation_logo.svg" alt="Documentation button" height="20">Documentation</a>
+  <a class="header_button" href="https://discord.gg/yVwXqyD8TP"><img src="discord_logo.svg" alt="Github button" height="20"></a>
+  <a class="header_button" href="https://github.com/lyn-language/Lyn"><img src="github_logo.svg" alt="Github button" height="20"></a>
 </header>
 
 <main>
   <section class="intro">
     <h1>A small, typed language for games and microcontrollers.</h1>
-    <p>C like feel with a bit of modern touch</p>
+    <p>Small static types, fixed arrays and no garbage collector, with a few conveniences from newer languages.</p>
   </section>
 
   <div class="notice">
     <strong>Early development.</strong>
-    Lyn is a hobby language, actively in development and testing, and currently closed source until it can bootstrap,
-    right now the compiler is written in ZIG.
+    Lyn is a hobby language, still being built and tested. The compiler is written in Lyn and compiles itself.
   </div>
 
   <h2>What is Lyn?</h2>
@@ -120,65 +35,56 @@
     or control a microcontroller with a few kilobytes of RAM.
   </p>
 
-<pre><code><span class="c">// Lyn: a small statically typed language for scripts inside a host.</span>
-<span class="c">// Fixed widths, value semantics, bounded memory, no heap, no runtime.</span>
+<pre><code><span class="c">// Rule 110, a one dimensional cellular automaton.</span>
+<span class="c">// Every cell looks at itself and its two neighbours. Those three bits</span>
+<span class="c">// (0 to 7) pick one bit out of the rule number 110, which in binary</span>
+<span class="c">// is 01101110. The top bit of the number applies to the pattern 111.</span>
 
-<span class="k">enum</span> <span class="t">ErrorCode</span> { none, sensor_fault }
-<span class="k">enum</span> <span class="t">VentState</span> { closed, open, fault }
+<span class="k">const</span> WIDTH = <span class="n">40</span>
+<span class="k">const</span> ROWS = <span class="n">24</span>
 
-<span class="c">// Errors are a plain struct. No exceptions, no null.</span>
-<span class="k">struct</span> <span class="t">Result</span> {
-    ok: <span class="t">bool</span>,
-    code: <span class="t">ErrorCode</span>,
-    value: <span class="t">i32</span>,
-}
-
-<span class="k">struct</span> <span class="t">Greenhouse</span> {
-    target: <span class="t">fixed</span> = <span class="n">24.0</span>,
-    vent: <span class="t">VentState</span> = <span class="t">VentState.closed</span>,
-}
-
-<span class="c">// Structs are values: update returns a new Greenhouse.</span>
-<span class="k">fn</span> update(g: <span class="t">Greenhouse</span>, temp: <span class="t">fixed</span>): <span class="t">Greenhouse</span> {
-    <span class="k">var</span> next = g
-    next.vent = <span class="k">switch</span> temp &gt; g.target {
-        <span class="n">true</span> =&gt; <span class="t">VentState.open</span>,
-        <span class="n">false</span> =&gt; <span class="t">VentState.closed</span>,
+<span class="k">fn</span> next_cell(left: <span class="t">u8</span>, mid: <span class="t">u8</span>, right: <span class="t">u8</span>): <span class="t">u8</span> {
+    <span class="k">let</span> pattern = left * <span class="n">4</span> + mid * <span class="n">2</span> + right
+    <span class="k">return</span> <span class="k">switch</span> pattern {
+        <span class="n">1</span> =&gt; <span class="n">1</span>,
+        <span class="n">2</span> =&gt; <span class="n">1</span>,
+        <span class="n">4</span> =&gt; <span class="n">1</span>,
+        <span class="n">5</span> =&gt; <span class="n">1</span>,
+        <span class="n">6</span> =&gt; <span class="n">1</span>,
+        _ =&gt; <span class="n">0</span>,
     }
-    <span class="k">return</span> next
-}
-
-<span class="c">// Tenths of a degree, or an error code.</span>
-<span class="k">fn</span> read_sensor(sample: <span class="t">i32</span>): <span class="t">Result</span> {
-    <span class="k">if</span> sample &lt; <span class="n">0</span> {
-        <span class="k">return</span> <span class="t">Result</span>{ ok: <span class="n">false</span>, code: <span class="t">ErrorCode.sensor_fault</span>, value: <span class="n">0</span> }
-    }
-    <span class="k">return</span> <span class="t">Result</span>{ ok: <span class="n">true</span>, code: <span class="t">ErrorCode.none</span>, value: sample }
-}
-
-<span class="k">fn</span> cycle(sample: <span class="t">i32</span>): <span class="t">Result</span> {
-    <span class="k">let</span> raw = <span class="k">try</span> read_sensor(sample)      <span class="c">// returns early if not ok</span>
-    <span class="k">let</span> temp = raw <span class="k">as</span> <span class="t">fixed</span> / <span class="n">10</span>
-    <span class="k">let</span> house = update(<span class="t">Greenhouse</span>{ target: <span class="n">24.0</span> }, temp)
-    <span class="k">let</span> vent = house.vent <span class="k">as</span> <span class="t">i32</span>
-
-    <span class="k">var</span> line: [<span class="t">u8</span>; <span class="n">64</span>]                     <span class="c">// fixed size, on the stack</span>
-    <span class="k">let</span> n = fmt(line, <span class="s">&quot;temp={f}, vent={d}&quot;</span>, temp, vent)
-    print(line[<span class="n">0..n</span>])                      <span class="c">// a slice is a view, not a copy</span>
-
-    <span class="k">return</span> <span class="t">Result</span>{ ok: <span class="n">true</span>, code: <span class="t">ErrorCode.none</span>, value: vent }
 }
 
 <span class="k">fn</span> main() {
-    <span class="k">let</span> first = cycle(<span class="n">258</span>)
-    <span class="k">assert</span> first.ok
+    <span class="k">var</span> row: [<span class="t">u8</span>; WIDTH]
+    <span class="k">var</span> next: [<span class="t">u8</span>; WIDTH]
+    <span class="k">var</span> line: [<span class="t">u8</span>; <span class="n">41</span>]   <span class="c">// 40 cells plus room, 35 is '#', 46 is '.'</span>
 
-    <span class="k">let</span> failed = cycle(-<span class="n">1</span>)
-    <span class="k">if</span> <span class="k">not</span> failed.ok {
-        print_str(<span class="s">&quot;sensor fault, vent held closed&quot;</span>)
+    row[WIDTH - <span class="n">1</span>] = <span class="n">1</span>   <span class="c">// one live cell on the right edge</span>
+
+    <span class="k">var</span> r = <span class="n">0</span>
+    <span class="k">while</span> r &lt; ROWS {
+        <span class="k">var</span> x = <span class="n">0</span>
+        <span class="k">while</span> x &lt; WIDTH {
+            line[x] = <span class="n">46</span>
+            <span class="k">if</span> row[x] == <span class="n">1</span> {
+                line[x] = <span class="n">35</span>
+            }
+            <span class="k">let</span> left = <span class="k">if</span> x &gt; <span class="n">0</span> { row[x - <span class="n">1</span>] } else { <span class="n">0</span> <span class="k">as</span> <span class="t">u8</span> }
+            <span class="k">let</span> right = <span class="k">if</span> x + <span class="n">1</span> &lt; WIDTH { row[x + <span class="n">1</span>] } else { <span class="n">0</span> <span class="k">as</span> <span class="t">u8</span> }
+            next[x] = next_cell(left, row[x], right)
+            x = x + <span class="n">1</span>
+        }
+        print(line[<span class="n">0</span>..WIDTH])
+
+        x = <span class="n">0</span>
+        <span class="k">while</span> x &lt; WIDTH {
+            row[x] = next[x]
+            x = x + <span class="n">1</span>
+        }
+        r = r + <span class="n">1</span>
     }
-}
-</code></pre>
+}</code></pre>
 
   <h2>What Lyn offers</h2>
 
@@ -200,7 +106,7 @@
     <li><strong>No garbage collection, no allocator.</strong> The VM never calls <code>malloc</code>. You hand it three buffers once (VM state, module metadata, a fixed arena) and it stays inside them.</li>
     <li><strong>Budgets per script.</strong> Memory and instruction limits for each VM. An endless loop is stopped when the credit runs out, and exhausting the arena stops that script, not the host around it.</li>
     <li><strong>Sandboxed by default.</strong> Bytecode is verified when it loads: every opcode, operand, jump target and stack depth is checked before a single instruction runs. Scripts reach only what the host registers, such as <code>print</code> or a file function.</li>
-    <li><strong>Tiny and portable.</strong> The VM is one freestanding C99 file, for now only 1,372 lines, 46&nbsp;KB of code on x86-64 and no libc calls. The compiler as of now is 2,265 lines of Zig. Bytecode is platform-independent: one build of the VM runs the same file everywhere.</li>
+    <li><strong>Tiny and portable.</strong> The VM is one freestanding C99 file, with no libc calls. The compiler is written in Lyn and builds itself. Bytecode is the same everywhere: one VM build runs the same file on any machine.</li>
     <li><strong>Easy to embed.</strong> A small C API to init a VM, load bytecode, call a function and register host functions; usable from C, C++, Zig, Rust or any language with C interop.</li>
   </ul>
 

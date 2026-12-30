@@ -1,0 +1,613 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lyn - docs</title>
+<meta name="description" content="Lyn is a small, statically typed embeddable language. In early development.">
+<link rel="icon" href="logo.png" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<title>Lyn Language Reference</title>
+</head>
+
+<header>
+  <a class="brand" href="./"><img src="lyn_logo.png" alt="" height="120"></a>
+  <a class="header_button" href="./documentation.html"><img src="documentation_logo.svg" alt="Documentation button" height="20">Documentation</a>
+  <a class="header_button" href="https://discord.gg/yVwXqyD8TP"><img src="discord_logo.svg" alt="Github button" height="20"></a>
+  <a class="header_button" href="https://github.com/lyn-language/Lyn"><img src="github_logo.svg" alt="Github button" height="20"></a>
+</header>
+
+<body>
+<h1>Lyn Language Reference</h1>
+<h2>1. Language model</h2>
+<p>Lyn is a statically typed language for scripts embedded in host applications. The compiler translates Lyn source code into bytecode. A C99 virtual machine executes the bytecode.</p>
+<p>The language is designed around the following properties:</p>
+<ul>
+<li>Values have explicit types.</li>
+<li>Structs and fixed-size arrays use value semantics.</li>
+<li>Arrays have a compile-time length.</li>
+<li>Slices are non-owning views of existing byte arrays or numeric arrays.</li>
+<li>Runtime objects are allocated from a bounded arena.</li>
+<li>Integer overflow, division by zero and invalid memory access produce runtime faults.</li>
+<li>The VM enforces an instruction budget and a memory budget.</li>
+<li>Host resources are represented by integer handles, not native pointers.</li>
+</ul>
+<p>The VM core performs no dynamic allocation. The embedding application supplies VM storage, module-metadata storage and the runtime arena.</p>
+<h2>2. Source format</h2>
+<p>Lyn source files use UTF-8. Identifiers use ASCII letters, digits and underscores. An identifier must begin with a letter or underscore.</p>
+<p>Newlines separate statements. Semicolons may also separate statements. A semicolon is optional at the end of a block statement.</p>
+<p>The lexer supports line comments and block comments:</p>
+<pre><code class="language-lyn">// Line comment
+/* Block comment */
+</code></pre>
+<h3>2.1 Keywords</h3>
+<pre><code class="language-text">const var let struct enum fn import if else while switch
+return try as and or not true false assert test
+</code></pre>
+<h3>2.2 Literals</h3>
+<table>
+<thead>
+<tr>
+<th>Literal</th>
+<th>Example</th>
+<th>Type or meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Decimal integer</td>
+<td><code>42</code>, <code>1_000</code></td>
+<td>Integer literal; type is selected by context, otherwise <code>i32</code></td>
+</tr>
+<tr>
+<td>Hexadecimal integer</td>
+<td><code>0x2A</code></td>
+<td>Integer literal</td>
+</tr>
+<tr>
+<td>Binary integer</td>
+<td><code>0b101010</code></td>
+<td>Integer literal</td>
+</tr>
+<tr>
+<td>Fixed-point</td>
+<td><code>12.5</code></td>
+<td><code>fixed</code> literal, encoded as 16.16</td>
+</tr>
+<tr>
+<td>Boolean</td>
+<td><code>true</code>, <code>false</code></td>
+<td><code>bool</code></td>
+</tr>
+<tr>
+<td>String</td>
+<td><code>"sensor ready"</code></td>
+<td>Compile-time byte array</td>
+</tr>
+<tr>
+<td>Array</td>
+<td><code>[2, 4, 8]</code></td>
+<td>Fixed-size numeric array</td>
+</tr>
+<tr>
+<td>Struct</td>
+<td><code>Point{ x: 2, y: 4 }</code></td>
+<td>Struct value</td>
+</tr>
+<tr>
+<td>Enum member</td>
+<td><code>Mode.active</code></td>
+<td>Member of a payload-free enum</td>
+</tr>
+</tbody>
+</table>
+<p>A decimal integer literal must fit in <code>i32</code>; hexadecimal and binary literals may use all 32 bits. An unknown character or an unterminated string or comment is a compile error.</p>
+<p>String escape sequences are processed by the compiler. Supported escapes are <code>\n</code>, <code>\t</code>, <code>\r</code> and <code>\0</code>; other escaped characters are emitted without the backslash. String literals are stored in bytecode as constant byte sequences; they are not null-terminated C strings. Fixed-point literals retain up to four fractional decimal digits. Additional fractional digits are discarded.</p>
+<h2>3. Types</h2>
+<h3>3.1 Scalar types</h3>
+<table>
+<thead>
+<tr>
+<th>Type</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>bool</code></td>
+<td>Boolean value</td>
+</tr>
+<tr>
+<td><code>i32</code></td>
+<td>Signed 32-bit integer</td>
+</tr>
+<tr>
+<td><code>u32</code></td>
+<td>Unsigned 32-bit integer</td>
+</tr>
+<tr>
+<td><code>u16</code></td>
+<td>Unsigned 16-bit integer</td>
+</tr>
+<tr>
+<td><code>u8</code></td>
+<td>Unsigned 8-bit integer</td>
+</tr>
+<tr>
+<td><code>fixed</code></td>
+<td>Signed 16.16 fixed-point value stored in 32 bits</td>
+</tr>
+<tr>
+<td><code>fixed32</code></td>
+<td>Signed 24.8 fixed-point value stored in 32 bits</td>
+</tr>
+<tr>
+<td><code>handle</code></td>
+<td>Opaque 32-bit host-resource identifier</td>
+</tr>
+</tbody>
+</table>
+<p>The VM computes all integer arithmetic in signed 32 bits, so <code>u32</code> values are currently limited to <code>0</code> through <code>2147483647</code>.</p>
+<p>Integer arithmetic is checked by the VM. An arithmetic overflow produces a fault. Division or remainder by zero produces a fault.</p>
+<h3>3.2 Structs</h3>
+<p>A struct contains named fields. Fields are stored in declaration order. A field may have a literal default value.</p>
+<pre><code class="language-lyn">struct Position {
+    x: i32,
+    y: i32,
+}
+
+struct Device {
+    address: u8 = 32,
+    enabled: bool = false,
+}
+
+fn main() {
+    var p = Position{ x: 10, y: 20 }
+    p.x = 12
+    let d = Device{ enabled: true }
+}
+</code></pre>
+<p>Struct values use value semantics when assigned or passed to functions. A struct literal may omit fields. Omitted scalar fields are zero-initialised unless a default value is declared. Omitted composite fields are zero-initialised unless a default value is declared. A <code>var</code> declared without an initialiser applies the same defaults.</p>
+<p>Slices cannot be stored in struct fields. Struct fields may use supported scalar, enum, struct or fixed-size array types.</p>
+<h3>3.3 Enums</h3>
+<p>Enums contain named members and have no payloads. A member is represented by its zero-based position in the declaration.</p>
+<pre><code class="language-lyn">enum DeviceState {
+    stopped,
+    starting,
+    running,
+    fault,
+}
+
+fn state_code(state: DeviceState): i32 {
+    return state as i32
+}
+</code></pre>
+<p>Values of two different enums cannot be assigned or compared without a conversion. Enum members are accessed with <code>EnumName.member</code>. Enum values can be converted to integer types with <code>as</code>.</p>
+<h3>3.4 Fixed-size arrays</h3>
+<p>An array type has the form <code>[T; N]</code>, where <code>T</code> is a scalar type and <code>N</code> is an integer literal or constant.</p>
+<pre><code class="language-lyn">var samples: [i32; 4]
+var levels = [10, 20, 30]
+levels[1] = 25
+</code></pre>
+<p>Array literals infer their element type from the first element. Elements can be any scalar type, including <code>bool</code> and enums. Arrays of structs or arrays are not supported. An array literal holds at most 256 elements.</p>
+<p>Array assignment uses value semantics. Array indexing is bounds-checked. An invalid index produces a runtime fault.</p>
+<h3>3.5 Slices</h3>
+<p>A slice type has the form <code>[T]</code>. A slice is a non-owning view containing a pointer to existing data, a length and an element width.</p>
+<p>A slice is created from an array with a range expression:</p>
+<pre><code class="language-lyn">let view = samples[1..3]
+</code></pre>
+<p>The lower bound is inclusive. The upper bound is exclusive. Slice indexing is bounds-checked. A slice cannot be sliced again by the current compiler.</p>
+<p>A slice can be held in a local (<code>let</code> or <code>var</code> with an initialiser), indexed, and passed to host functions and <code>fmt</code>. Slices cannot be globals, function parameters, return types or struct fields, and they are read-only except as a <code>fmt</code> destination.</p>
+<h3>3.6 Strings and byte buffers</h3>
+<p>A string literal is a compile-time byte sequence. The compiler can use a string literal where a byte array is expected.</p>
+<p>Runtime byte buffers use <code>[u8; N]</code>. A slice of a byte buffer can represent the written portion of that buffer. Lyn does not provide a dynamically allocated string type.</p>
+<h2>4. Declarations</h2>
+<p>The compiler accepts the following top-level declarations:</p>
+<pre><code class="language-lyn">const MAX_ITEMS = 16
+var active_count: i32 = 0
+
+struct Point {
+    x: i32,
+    y: i32,
+}
+
+enum ResultCode {
+    ok,
+    invalid_input,
+}
+
+fn add(a: i32, b: i32): i32 {
+    return a + b
+}
+
+test "addition returns the sum" {
+    assert add(2, 3) == 5
+}
+</code></pre>
+<p><code>const</code> declarations require a literal or an earlier constant. Constants can be used as array lengths and <code>switch</code> cases. A top-level <code>var</code> declares mutable global state. Its initialiser is executed by the module initialisation function, and may only call functions declared above it. Assigning to a struct or array global copies into its permanent storage.</p>
+<p>A function parameter has the form <code>name: Type</code>. A function declaration has the form <code>fn name(parameters): Type</code>. The return type after the closing parenthesis is optional. A function without a return type returns no value. A function with a return type must return a value of that type on every terminating path.</p>
+<p>A <code>test</code> declaration takes a string description and a block. The compiler converts the description into a function name beginning with <code>test_</code>. The <code>lyn_test</code> driver executes functions with this prefix.</p>
+<h3>4.1 Imports</h3>
+<p>An import names a source file relative to the importing source file:</p>
+<pre><code class="language-lyn">import "math"
+</code></pre>
+<p>The compiler searches for <code>math.lyn</code> and then <code>math</code> in the source file directory. Imported declarations share the importing module's declaration namespace. The maximum import depth is eight. A source file is imported only once in a compilation.</p>
+<h2>5. Statements</h2>
+<h3>5.1 Local declarations</h3>
+<p><code>let</code> declares an immutable local. <code>var</code> declares a mutable local.</p>
+<pre><code class="language-lyn">let limit = 100
+var count: u16 = 0
+count = count + 1
+</code></pre>
+<p>A type annotation is optional when the compiler can infer the type from the initialiser. A mutable variable without an initialiser requires a type annotation and is zero-initialised.</p>
+<p>Assignment to an immutable local or field produces a compile-time error.</p>
+<h3>5.2 Conditional statements</h3>
+<pre><code class="language-lyn">if temperature &gt; 80 {
+    state = DeviceState.fault
+} else {
+    state = DeviceState.running
+}
+</code></pre>
+<p><code>if</code> can also be used as an expression. Both branches must produce the same type.</p>
+<pre><code class="language-lyn">let target = if enabled { 100 } else { 0 }
+</code></pre>
+<h3>5.3 Loops</h3>
+<p><code>while</code> repeats its block while the condition is true.</p>
+<pre><code class="language-lyn">var index: i32 = 0
+while index &lt; 4 {
+    index = index + 1
+}
+</code></pre>
+<h3>5.4 Switch</h3>
+<p><code>switch</code> compares one value against literal, constant or enum-member cases. <code>_</code> defines the default case and must come last. Each case uses <code>=&gt;</code>.</p>
+<pre><code class="language-lyn">switch state {
+    DeviceState.stopped =&gt; start_device(),
+    DeviceState.running =&gt; update_device(),
+    _ =&gt; report_fault(),
+}
+</code></pre>
+<p><code>switch</code> can be used as an expression. All expression arms must produce the same type. Arms can contain a block or a single expression. A switch without <code>_</code> produces a no-matching-arm runtime fault when no case matches. The compiler also reports a warning when an enum switch has no <code>_</code> arm.</p>
+<h3>5.5 Return</h3>
+<p><code>return</code> exits the current function. A value is required when the function declares a return type. A value is not permitted in a function without a return type.</p>
+<h3>5.6 Assertions</h3>
+<p><code>assert</code> requires a boolean expression. If the expression is false, execution stops with an assertion fault.</p>
+<pre><code class="language-lyn">assert count &lt;= limit
+</code></pre>
+<h3>5.7 <code>try</code></h3>
+<p><code>try expression</code> is an early-return operator for a user-defined result struct. The expression must return a struct containing:</p>
+<ul>
+<li><code>ok: bool</code></li>
+<li><code>code: EnumType</code></li>
+</ul>
+<p>The enclosing function must return the same struct type. If <code>ok</code> is false, the result struct is returned immediately. If <code>ok</code> is true, the expression evaluates to the <code>value</code> field when that field exists; otherwise it evaluates to the result struct.</p>
+<pre><code class="language-lyn">enum ErrorCode {
+    none,
+    invalid_value,
+}
+
+struct Result {
+    ok: bool,
+    code: ErrorCode,
+    value: i32,
+}
+
+fn checked_value(): Result {
+    return Result{ ok: true, code: ErrorCode.none, value: 7 }
+}
+
+fn use_value(): Result {
+    let value = try checked_value()
+    return Result{ ok: true, code: ErrorCode.none, value: value }
+}
+</code></pre>
+<h2>6. Expressions</h2>
+<h3>6.1 Operators</h3>
+<table>
+<thead>
+<tr>
+<th>Category</th>
+<th>Operators</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Unary</td>
+<td><code>-</code>, <code>not</code>, <code>try</code></td>
+</tr>
+<tr>
+<td>Multiplicative</td>
+<td><code>*</code>, <code>/</code>, <code>%</code></td>
+</tr>
+<tr>
+<td>Additive</td>
+<td><code>+</code>, <code>-</code></td>
+</tr>
+<tr>
+<td>Comparison</td>
+<td><code>==</code>, <code>!=</code>, <code>&lt;</code>, <code>&lt;=</code>, <code>&gt;</code>, <code>&gt;=</code></td>
+</tr>
+<tr>
+<td>Logical</td>
+<td><code>and</code>, <code>or</code></td>
+</tr>
+<tr>
+<td>Conversion</td>
+<td><code>as</code></td>
+</tr>
+</tbody>
+</table>
+<p>Multiplication, division and remainder have higher precedence than addition and subtraction. Comparisons have lower precedence than arithmetic. <code>not</code> is evaluated before comparisons. <code>and</code> has higher precedence than <code>or</code>.</p>
+<p><code>and</code> and <code>or</code> use short-circuit evaluation. Logical operands must be boolean values. Boolean values support equality and inequality comparisons.</p>
+<p>Remainder is not supported for fixed-point values.</p>
+<h3>6.2 Numeric conversions</h3>
+<p>The <code>as</code> operator converts a value to a supported numeric or handle type. It binds more tightly than arithmetic: <code>value * 2 as fixed</code> means <code>value * (2 as fixed)</code>.</p>
+<pre><code class="language-lyn">let raw = 255 as u8
+let ratio = 12 as fixed
+let id = 4 as handle
+</code></pre>
+<p>Conversions to <code>u8</code>, <code>u16</code> and <code>u32</code> perform range checks. A value outside the target range produces a runtime fault. Conversion between integer and fixed-point types adjusts the fixed-point scale.</p>
+<h3>6.3 Function calls</h3>
+<p>Functions are called by name. Arguments must match the declared parameter types. The compiler checks the argument count and types.</p>
+<pre><code class="language-lyn">fn clamp_low(value: i32, minimum: i32): i32 {
+    if value &lt; minimum {
+        return minimum
+    }
+    return value
+}
+</code></pre>
+<h3>6.4 Array indexing and ranges</h3>
+<p>Array and slice indices use <code>i32</code> expressions. An out-of-range index produces a runtime fault. An array range creates a non-owning slice using <code>[start..end]</code> notation.</p>
+<h3>6.5 Fixed-point arithmetic</h3>
+<p><code>fixed</code> uses a 16-bit fractional field. <code>fixed32</code> uses an 8-bit fractional field. Both types are stored in signed 32-bit values.</p>
+<p>The compiler converts decimal fixed-point literals to <code>fixed</code>. The <code>as</code> operator converts between <code>fixed</code>, <code>fixed32</code> and integer types. Fixed-point multiplication and division preserve the selected scale.</p>
+<h2>7. Built-in functions</h2>
+<h3>7.1 <code>print_i32</code></h3>
+<pre><code class="language-lyn">print_i32(value)
+</code></pre>
+<p>Writes an integer value followed by a newline through the VM output callback. The argument must have an integer-compatible type: <code>i32</code>, <code>u32</code>, <code>u16</code>, <code>u8</code>, <code>handle</code> or an enum.</p>
+<h3>7.2 <code>print_str</code></h3>
+<pre><code class="language-lyn">print_str("system ready")
+</code></pre>
+<p>Writes a string literal followed by a newline through the VM output callback. The current compiler requires a string literal argument.</p>
+<h3>7.3 <code>fmt</code></h3>
+<pre><code class="language-lyn">var buffer: [u8; 64]
+let length = fmt(buffer, "value={d}, enabled={b}", 42, true)
+</code></pre>
+<p>Writes formatted bytes into a caller-provided byte array or byte slice. The return value is the number of bytes written. The output does not include a terminating zero byte.</p>
+<p>Supported format specifiers:</p>
+<table>
+<thead>
+<tr>
+<th>Specifier</th>
+<th>Argument</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>{s}</code></td>
+<td>String, byte array or byte slice</td>
+</tr>
+<tr>
+<td><code>{d}</code></td>
+<td>Integer</td>
+</tr>
+<tr>
+<td><code>{b}</code></td>
+<td>Boolean</td>
+</tr>
+<tr>
+<td><code>{f}</code></td>
+<td><code>fixed</code> or <code>fixed32</code></td>
+</tr>
+</tbody>
+</table>
+<p>The number of format arguments is limited to 16. A format mismatch or output overflow produces a runtime fault. A literal brace is written <code>{{</code> or <code>}}</code>.</p>
+<h3>7.4 <code>print</code></h3>
+<pre><code class="language-lyn">let id = 42
+let limit = 100
+print("id={id}, limit={limit}")
+print("id={{literal}}")
+</code></pre>
+<p>When the argument is a string literal, <code>print</code> is compiled to a bytecode instruction that formats the literal, writes the result and a newline. A placeholder <code>{name}</code> or <code>{name.field}</code> names a local, a global or a field of one. The value is loaded at the point of the call.</p>
+<p>The compiler selects the format specifier from the type of the value:</p>
+<table>
+<thead>
+<tr>
+<th>Type</th>
+<th>Specifier</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>i32</code>, <code>u32</code>, <code>u16</code>, <code>u8</code>, <code>handle</code>, enum</td>
+<td><code>{d}</code></td>
+</tr>
+<tr>
+<td><code>bool</code></td>
+<td><code>{b}</code></td>
+</tr>
+<tr>
+<td><code>fixed</code>, <code>fixed32</code></td>
+<td><code>{f}</code></td>
+</tr>
+<tr>
+<td><code>[u8; N]</code> and byte slice</td>
+<td><code>{s}</code></td>
+</tr>
+</tbody>
+</table>
+<p>A placeholder that names an unknown variable, names an invalid field, or refers to an unsupported type such as a struct is a compile error. Expressions and function calls are not permitted inside a placeholder. A literal brace is written <code>{{</code> or <code>}}</code>.</p>
+<p>The formatted output is limited to 256 bytes. A longer result produces a runtime fault.</p>
+<p>When the argument is not a string literal, the call remains a host function. See section 7.5.</p>
+<h3>7.5 Host functions</h3>
+<p>Any function call whose name is not a Lyn function or built-in is emitted as a host-function call. The command-line drivers register a host function named <code>print</code>. It accepts a string, byte array, byte slice, integer, boolean or fixed-point value and writes it followed by a newline. A string literal argument is compiled to the bytecode instruction described in section 7.4 and does not call this host function. A slice passed to this driver function must contain bytes. This function is provided by the driver, not by the language or VM core. The host application registers the function by name with <code>lyn_register_host()</code>.</p>
+<p>The drivers also register three file functions. They return an <code>i32</code> value. A path can be a string literal, a byte array or a byte slice. The maximum path length is 1023 bytes.</p>
+<table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>file_size(path)</code></td>
+<td>Byte length of the file, or <code>-1</code></td>
+</tr>
+<tr>
+<td><code>file_read(path, buffer)</code></td>
+<td>Number of bytes read into a <code>[u8; N]</code> array, or <code>-1</code></td>
+</tr>
+<tr>
+<td><code>file_write(path, data)</code></td>
+<td>Number of bytes written from a string, byte array or byte slice, or <code>-1</code></td>
+</tr>
+<tr>
+<td><code>file_append(path, data)</code></td>
+<td>Same as <code>file_write</code>, but appends instead of truncating; creates the file if missing</td>
+</tr>
+</tbody>
+</table>
+<p>These functions are provided by the driver, not by the language or VM core. A host application that runs untrusted scripts must register only the host functions it needs.</p>
+<p>Host functions receive the VM pointer, an argument array, an argument count and an output value. The current compiler emits host calls with a result value of type <code>i32</code>.</p>
+<p>A host function can use <code>handle</code> values to identify resources owned by the application. The VM does not resolve or dereference host handles.</p>
+<h2>8. Runtime behaviour</h2>
+<h3>8.1 Memory regions</h3>
+<p>The embedding application supplies three memory regions:</p>
+<table>
+<thead>
+<tr>
+<th>Region</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>VM storage</td>
+<td>Internal VM state</td>
+</tr>
+<tr>
+<td>Metadata storage</td>
+<td>Function tables, constants, bytecode copies, line tables and verifier workspace</td>
+</tr>
+<tr>
+<td>Runtime arena</td>
+<td>Structs, arrays and other script runtime objects</td>
+</tr>
+</tbody>
+</table>
+<p>The VM does not allocate or release memory dynamically. All supplied regions must remain valid while the VM uses them. Buffers must be aligned to at least eight bytes.</p>
+<p>The runtime arena is a bump allocator, so every struct or array created during a call, including in a loop, counts against the memory budget until the call ends. Objects are not individually freed. The arena is reset before each function call, except for storage retained by module initialisation.</p>
+<h3>8.2 Memory and instruction budgets</h3>
+<p><code>lyn_set_budget()</code> sets the soft memory limit, hard memory limit and instruction limit. The effective runtime arena limit cannot exceed the supplied arena size. If the soft limit exceeds the hard limit, the soft limit is reduced to the hard limit.</p>
+<p><code>lyn_set_budget_simple()</code> sets the soft and hard memory limits to the same value.</p>
+<p>Instruction use is counted during execution. Reaching the instruction limit produces a budget fault.</p>
+<h3>8.3 Runtime faults</h3>
+<p>Runtime faults stop the current call. The embedding application can retrieve the fault with <code>lyn_last_fault()</code>.</p>
+<p>Fault categories include:</p>
+<ul>
+<li>Invalid bytecode or opcode</li>
+<li>Stack overflow or underflow</li>
+<li>Integer overflow</li>
+<li>Division by zero</li>
+<li>Arena or instruction-budget exhaustion</li>
+<li>Invalid constant, local slot or function reference</li>
+<li>Type mismatch</li>
+<li>Host-function failure</li>
+<li>Out-of-bounds access</li>
+<li>Invalid struct access</li>
+<li>Invalid function arity</li>
+<li>Assertion failure</li>
+<li>No matching switch arm</li>
+</ul>
+<p>The bytecode contains source-line information. The VM reports the source line associated with the faulting instruction.</p>
+<h3>8.4 Bytecode verification</h3>
+<p>The VM loads only version 5 bytecode and verifies it during loading. Verification checks instruction encoding, operand ranges, function and constant references, jump destinations, stack underflow, stack overflow and stack-height consistency at control-flow joins.</p>
+<p>Older bytecode is rejected; recompile it from source. The verifier does not prove the layout of nested structs, so do not treat it as a sandbox for hostile, hand-crafted bytecode. Load modules built by a compiler you trust.</p>
+<h2>9. C embedding API</h2>
+<p>Include <code>lyn.h</code> and compile <code>vm/src/lyn.c</code> with the host application.</p>
+<h3>9.1 Initialisation</h3>
+<pre><code class="language-c">size_t vm_size = lyn_vm_size();
+lyn_init(vm_storage, vm_size,
+         metadata, metadata_size,
+         arena, arena_size);
+</code></pre>
+<p>The application allocates and owns all three buffers. The buffers must be aligned to at least eight bytes. The VM storage buffer must contain at least <code>lyn_vm_size()</code> bytes.</p>
+<h3>9.2 Loading and execution</h3>
+<pre><code class="language-c">lyn_load(vm, bytecode, bytecode_size);
+lyn_call(vm, "main", NULL, 0, NULL);
+</code></pre>
+<p>Load one module per VM initialisation. A second call to <code>lyn_load()</code> on the same VM is rejected.</p>
+<h3>9.3 Host registration and output</h3>
+<pre><code class="language-c">lyn_register_host(vm, "read_sensor", read_sensor);
+lyn_set_output(vm, write_output, output_context);
+</code></pre>
+<p>The output callback is used by <code>print_i32</code> and <code>print_str</code>. The callback returns zero on success and a non-zero value on failure. Host functions are invoked by name. Registered names must contain 1 to 63 characters and must be unique within the VM.</p>
+<h3>9.4 API reference</h3>
+<table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>lyn_vm_size()</code></td>
+<td>Return the required VM storage size</td>
+</tr>
+<tr>
+<td><code>lyn_init()</code></td>
+<td>Initialise caller-owned VM, metadata and arena buffers</td>
+</tr>
+<tr>
+<td><code>lyn_set_output()</code></td>
+<td>Set the output callback and context</td>
+</tr>
+<tr>
+<td><code>lyn_set_budget()</code></td>
+<td>Set memory and instruction limits</td>
+</tr>
+<tr>
+<td><code>lyn_set_budget_simple()</code></td>
+<td>Set equal soft and hard memory limits</td>
+</tr>
+<tr>
+<td><code>lyn_load()</code></td>
+<td>Load and verify a bytecode module</td>
+</tr>
+<tr>
+<td><code>lyn_call()</code></td>
+<td>Execute a named function</td>
+</tr>
+<tr>
+<td><code>lyn_register_host()</code></td>
+<td>Register a host function</td>
+</tr>
+<tr>
+<td><code>lyn_last_fault()</code></td>
+<td>Return the last runtime or loading fault</td>
+</tr>
+<tr>
+<td><code>lyn_function_count()</code></td>
+<td>Return the number of loaded functions</td>
+</tr>
+<tr>
+<td><code>lyn_function_name()</code></td>
+<td>Return a function name by index</td>
+</tr>
+<tr>
+<td><code>lyn_reset()</code></td>
+<td>Reset execution state and runtime allocations</td>
+</tr>
+</tbody>
+</table>
+<p><code>lyn_reset()</code> clears execution state and releases runtime-arena allocations made after module initialisation. It preserves loaded module metadata and global values. The VM does not provide a deallocation function. The embedding application releases the supplied buffers after the VM is no longer in use.</p>
+<h2>10. Compiler and tools</h2>
+<p>The compiler is implemented in Lyn and compiles itself. See <code>docs/compiler.md</code> for the module layout and the build chain.</p>
+<pre><code class="language-sh">./out/lync input.lyn -o output.lync
+./out/lyn output.lync
+./out/lyn_test tests.lync
+</code></pre>
+</body>
+</html>
